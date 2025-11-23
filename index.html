@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For You</title>
+
+    <!-- 1. EXTERNAL LIBRARIES -->
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- GSAP & ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap"
+        rel="stylesheet">
+
+    <!-- 2. CONFIGURATION & STYLES -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        aurora: {
+                            pink: 'hsla(333, 70%, 55%, .4)',
+                            purple: 'hsla(282, 82%, 54%, .3)',
+                            blue: 'hsla(210, 89%, 60%, .3)',
+                            gold: 'hsla(35, 90%, 60%, .3)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom CSS for immersive effects */
+        body {
+            background-color: #0C0A09;
+            /* Dark Stone */
+            color: #F3F3F3;
+            overflow-x: hidden;
+        }
+
+        /* Hide scrollbar for sleek look */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+
+        /* Aurora Background Animation */
+        .aurora-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            filter: blur(80px);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            animation: breathe 10s infinite alternate ease-in-out;
+        }
+
+        @keyframes breathe {
+            0% {
+                transform: scale(1) translate(0, 0);
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: scale(1.2) translate(20px, -20px);
+                opacity: 1;
+            }
+        }
+
+        /* Glassmorphism Utilities */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-btn {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        /* Gradient Text */
+        .text-gradient {
+            background: linear-gradient(to right, #FFD6E0, #FFFFFF, #FFD6E0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: shine 5s linear infinite;
+        }
+
+        @keyframes shine {
+            to {
+                background-position: 200% center;
+            }
+        }
+
+        /* Button Glow */
+        .romantic-btn {
+            background: linear-gradient(90deg, #FF497F, #E91E63);
+            box-shadow: 0 0 15px rgba(255, 73, 127, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .romantic-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(255, 73, 127, 0.8);
+        }
+
+        .romantic-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Three.js Canvas */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            /* Allow clicks to pass through to content */
+        }
+
+        /* Polaroid Effect */
+        .polaroid {
+            background: #fff;
+            padding: 1rem;
+            /* 16px */
+            padding-bottom: 3.5rem;
+            /* Bottom space for writing */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            transform: rotate(-2deg);
+            transition: transform 0.5s ease;
+        }
+
+        /* Candle Flame */
+        .candle-container {
+            position: relative;
+            width: 60px;
+            height: 100px;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+
+        .flame {
+            width: 20px;
+            height: 35px;
+            border-radius: 50% 50% 20% 20%;
+            background: rgba(255, 255, 255, 1);
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 15px 2px rgba(255, 200, 0, 0.8);
+            animation: flicker 0.5s infinite alternate;
+            opacity: 0.8;
+            transition: all 0.5s ease;
+        }
+
+        @keyframes flicker {
+            0% {
+                transform: translateX(-50%) scale(1);
+                opacity: 0.9;
+            }
+
+            100% {
+                transform: translateX(-50%) scale(1.1) skewX(2deg);
+                opacity: 0.7;
+            }
+        }
+
+        .wick {
+            width: 2px;
+            height: 10px;
+            background: #333;
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .wax {
+            width: 40px;
+            height: 60px;
+            background: linear-gradient(#e2e2e2, #f3f3f3);
+            border-radius: 4px;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: inset 0 -10px 10px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+
+<body class="antialiased selection:bg-pink-500 selection:text-white">
+
+    <!-- 3D BACKGROUNDS -->
+    <div class="aurora-bg">
+        <div class="blob bg-[hsla(333,70%,55%,0.3)] w-96 h-96 top-0 left-0 blur-[100px]"></div>
+        <div class="blob bg-[hsla(282,82%,54%,0.3)] w-80 h-80 bottom-0 right-0 blur-[100px]"
+            style="animation-delay: -2s;"></div>
+        <div class="blob bg-[hsla(210,89%,60%,0.3)] w-72 h-72 top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 blur-[90px]"
+            style="animation-delay: -5s;"></div>
+    </div>
+    <div id="canvas-container"></div>
+
+    <!-- AUDIO (Optional - Replace src with your file) -->
+    <!-- Hidden by default, triggered by JS -->
+    <audio id="bg-music" loop>
+        <!-- [EDITABLE]: Add your music URL below. 
+             Example: src="https://www.bensound.com/bensound-music/bensound-love.mp3" -->
+        <source src="" type="audio/mp3">
+    </audio>
+
+    <!-- === SCENE 0: PRELUDE === -->
+    <section id="prelude"
+        class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-stone-950 transition-opacity duration-1000 px-6 text-center">
+        <div class="space-y-6 max-w-md">
+            <h1 class="text-3xl md:text-4xl font-serif text-white/90 opacity-0 prelude-text tracking-wide">
+                MY DEAREST SANNIDHI 🥰
+            </h1>
+            <h2 class="text-3xl md:text-4xl font-serif text-white/90 opacity-0 prelude-text tracking-wide">
+                This space belongs to you.
+            </h2>
+            <p class="text-lg text-white/60 font-light opacity-0 prelude-text">
+                Every word. Every memory. Every heartbeat.
+            </p>
+
+            <div class="pt-8 opacity-0 prelude-btn-wrapper">
+                <button id="enter-btn"
+                    class="romantic-btn px-8 py-3 rounded-full text-white font-medium tracking-widest uppercase text-sm">
+                    Enter My Heart
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- === MAIN CONTENT CONTAINER === -->
+    <main id="main-content" class="hidden opacity-0 transition-opacity duration-1000 relative z-10 pb-20">
+
+        <!-- === STEP 1: SOFT GLOW ENTRANCE === -->
+        <section id="step1" class="min-h-screen flex flex-col items-center justify-center px-6 py-20 relative">
+            <div
+                class="glass-card p-2 rounded-2xl max-w-sm w-full transform transition-transform duration-700 hover:scale-[1.02]">
+                <!-- Removed main entrance image and its container -->
+                <div class="p-6 text-center">
+                    <!-- [EDITABLE]: MAIN HEADING -->
+                    <h2 class="text-3xl font-serif text-gradient mb-3">Subbamma</h2>
+                    <p class="text-white/70 font-light leading-relaxed text-sm">
+                        We met because God knew we needed each other. ❤️
+                    </p>
+                </div>
+            </div>
+
+            <div class="absolute bottom-10 animate-bounce text-white/40 text-xs tracking-widest uppercase">
+                Scroll to continue ↓
+            </div>
+        </section>
+
+        <!-- === STEP 2: THE LOVE LETTER (INK REVEAL) === -->
+        <section id="step2" class="min-h-screen flex flex-col items-center justify-center px-6 py-24 max-w-2xl mx-auto">
+            <div class="space-y-12 text-center md:text-left">
+
+                <!-- [EDITABLE]: LOVE LETTER (REPLACED) -->
+                <div class="letter-text opacity-0 transform translate-y-8">
+                    <h3 class="text-2xl md:text-3xl font-serif text-pink-200 mb-4">Nan Bangaara ❤️,</h3>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">You are not the hardest
+                        person to love! ❤</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">I know you do overthink,
+                        so leave your overthinking to me, I'll take care of your thoughts.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">No need to feel insecure
+                        😔 and no need to worry if you overreact; I'm here to reassure you.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">Through every insecure
+                        thought.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">I'll be calm even when you
+                        overreact.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">All my time, attention,
+                        and love is for you only, my princess!</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">You don't need to think
+                        you are right or wrong — since you are my priority, I prioritize you.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">I'll correct my mistakes
+                        and grow from them to make sure I love you completely.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">Loving you doesn't stress
+                        me out.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">Love isn't about stress —
+                        it's about finding calm in chaos.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">Being patient with each
+                        other and focusing on your happiness ❤ makes love peaceful and kind.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">Love is about finding home
+                        with each other. ❤</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">Yes, loving you may
+                        challenge me and even change me, but everything is happening for our good.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">We'll change old habits
+                        into better ones so we can be together 💟.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">I never thought about
+                        giving up, not for a second.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">I believe in God's plan. ❤
+                    </p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">I'll become strong —
+                        physically, mentally, spiritually, and financially — so I can take care of our parents and you.
+                    </p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">You already chose me, so
+                        it's my responsibility and priority to take care of you at your best and at your worst.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">In the end, it's just us —
+                        raw and true.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">My love for you will stay
+                        the same.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light leading-loose mb-4">Thanks to Swami and
+                        Shrirama for giving you to me.</p>
+
+                    <p class="text-lg md:text-xl text-gray-300 font-light">And I love you sooo much, my bangaara! ❤️❤️
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- === STEP 3: REASONS I LOVE YOU (BENTO GRID) === -->
+        <section id="step3" class="min-h-screen flex flex-col items-center justify-center px-4 py-20">
+            <h2 class="text-3xl font-serif text-center mb-12 text-white/90 reveal-header">Why I Love You</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-4xl">
+
+                <!-- [EDITABLE]: CARD 1 (Large) -->
+                <div
+                    class="glass-card p-6 rounded-2xl md:col-span-2 hover:bg-white/5 transition-colors cursor-pointer group bento-item opacity-0">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="text-2xl">✨</span>
+                        <h3 class="text-xl font-serif text-pink-200">Your Kindness</h3>
+                    </div>
+                    <p class="text-white/70 text-sm leading-relaxed group-hover:text-white transition-colors">
+                        You treat everyone with such grace. Watching you help others makes me fall in love with you all
+                        over again.
+                    </p>
+                </div>
+
+                <!-- [EDITABLE]: CARD 2 (Small) -->
+                <div
+                    class="glass-card p-6 rounded-2xl hover:bg-white/5 transition-colors cursor-pointer group bento-item opacity-0">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="text-2xl">🧠</span>
+                        <h3 class="text-xl font-serif text-pink-200">Your Mind</h3>
+                    </div>
+                    <p class="text-white/70 text-sm leading-relaxed">
+                        I could listen to you talk about your passions for hours. You are brilliant.
+                    </p>
+                </div>
+
+                <!-- [EDITABLE]: CARD 3 (Small) -->
+                <div
+                    class="glass-card p-6 rounded-2xl hover:bg-white/5 transition-colors cursor-pointer group bento-item opacity-0">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="text-2xl">🥰</span>
+                        <h3 class="text-xl font-serif text-pink-200">Your Smile</h3>
+                    </div>
+                    <p class="text-white/70 text-sm leading-relaxed">
+                        It’s the cure to my bad days. It’s literal sunshine.
+                    </p>
+                </div>
+
+            </div>
+
+
+        </section>
+
+
+
+        <!-- === STEP 5: THE FUTURE WISH (CANDLE) === -->
+        <section id="step5" class="min-h-screen flex flex-col items-center justify-center px-6 relative">
+            <h2 class="text-2xl font-serif text-white/60 mb-12">Make a wish...</h2>
+
+            <!-- Interactive Candle -->
+            <div class="candle-container" id="candle-trigger">
+                <div class="flame"></div>
+                <div class="wick"></div>
+                <div class="wax"></div>
+            </div>
+
+            <div id="wish-text"
+                class="mt-10 text-center opacity-0 transition-opacity duration-1000 transform translate-y-4 max-w-md">
+                <p class="text-xl md:text-2xl font-serif text-yellow-100 glow-text">
+                    <!-- [EDITABLE]: WISH TEXT -->
+                    I wish for our love to grow calmer, deeper, and stronger.
+                    May I have the patience to hold her gently, the strength to protect her, and the wisdom to love her
+                    right.
+                    May we heal, grow, and choose each other always.
+                    May God guide our path, bless our families, and keep our hearts connected forever.
+                </p>
+                <button id="finale-btn"
+                    class="mt-12 romantic-btn px-8 py-3 rounded-full text-white font-bold tracking-wide hidden">
+                    One Last Surprise
+                </button>
+            </div>
+        </section>
+
+        <!-- === FINALE: SUNRISE === -->
+        <section id="finale"
+            class="fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-transparent">
+            <div id="finale-overlay"
+                class="absolute inset-0 bg-gradient-to-b from-pink-500/20 to-purple-900/40 opacity-0 transition-opacity duration-2000">
+            </div>
+
+            <div id="final-message" class="relative z-50 opacity-0 transform scale-90 text-center px-4">
+                <h1
+                    class="text-4xl md:text-6xl font-serif text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.8)] mb-4">
+                    My Dear Sannidhi ❤️.
+                </h1>
+                <!-- [EDITABLE]: FINAL MESSAGE -->
+                <h2
+                    class="text-4xl md:text-6xl font-serif text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.8)] mb-4">
+                    I Love You.
+                </h2>
+                <p class="text-xl text-white/90 font-light">Always & Forever.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 4. LOGIC & ANIMATION SCRIPTS -->
+    <script>
+        /* --- THREE.JS BACKGROUND HEARTS --- */
+        const initThreeJS = () => {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            // Heart Shape
+            const x = 0, y = 0;
+            const heartShape = new THREE.Shape();
+            heartShape.moveTo(x + 5, y + 5);
+            heartShape.bezierCurveTo(x + 5, y + 5, x + 4, y, x, y);
+            heartShape.bezierCurveTo(x - 6, y, x - 6, y + 7, x - 6, y + 7);
+            heartShape.bezierCurveTo(x - 6, y + 11, x - 3, y + 15.4, x + 5, y + 19);
+            heartShape.bezierCurveTo(x + 12, y + 15.4, x + 16, y + 11, x + 16, y + 7);
+            heartShape.bezierCurveTo(x + 16, y + 7, x + 16, y, x + 10, y);
+            heartShape.bezierCurveTo(x + 7, y, x + 5, y + 5, x + 5, y + 5);
+
+            const geometry = new THREE.ShapeGeometry(heartShape);
+            const colors = [0xFF2E4C, 0xFF5E88, 0xFF8FA8, 0xFFD6E0, 0xC63BAE];
+
+            const hearts = [];
+
+            for (let i = 0; i < 25; i++) {
+                const material = new THREE.MeshBasicMaterial({
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    transparent: true,
+                    opacity: 0.4
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+
+                // Randomize
+                mesh.position.x = (Math.random() - 0.5) * 100;
+                mesh.position.y = (Math.random() - 0.5) * 100;
+                mesh.position.z = (Math.random() - 0.5) * 50 - 20;
+
+                mesh.rotation.z = Math.PI; // Flip heart upright
+
+                const scale = Math.random() * 0.2 + 0.1;
+                mesh.scale.set(scale, scale, scale);
+
+                // Custom animation properties
+                mesh.userData = {
+                    speed: Math.random() * 0.02 + 0.005,
+                    offset: Math.random() * Math.PI * 2
+                };
+
+                scene.add(mesh);
+                hearts.push(mesh);
+            }
+
+            camera.position.z = 50;
+
+            // Mouse interaction
+            let mouseX = 0;
+            let mouseY = 0;
+            document.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX - window.innerWidth / 2) * 0.05;
+                mouseY = (e.clientY - window.innerHeight / 2) * 0.05;
+            });
+
+            const animate = () => {
+                requestAnimationFrame(animate);
+
+                hearts.forEach(heart => {
+                    heart.position.y += Math.sin(Date.now() * 0.001 + heart.userData.offset) * 0.05;
+                    heart.rotation.z = Math.PI + Math.sin(Date.now() * 0.001 + heart.userData.offset) * 0.1;
+                });
+
+                // Gentle Parallax
+                camera.position.x += (mouseX - camera.position.x) * 0.05;
+                camera.position.y += (-mouseY - camera.position.y) * 0.05;
+                camera.lookAt(scene.position);
+
+                renderer.render(scene, camera);
+            };
+
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        };
+
+        /* --- GSAP ANIMATIONS & INTERACTIVITY --- */
+        document.addEventListener("DOMContentLoaded", () => {
+            gsap.registerPlugin(ScrollTrigger);
+
+            initThreeJS();
+
+            // 1. Prelude Sequence
+            const tl = gsap.timeline();
+            tl.to(".prelude-text", { opacity: 1, y: 0, duration: 1.5, stagger: 1, ease: "power2.out" })
+                .to(".prelude-btn-wrapper", { opacity: 1, duration: 1 }, "-=0.5");
+
+            // 2. Enter Button Click
+            document.getElementById('enter-btn').addEventListener('click', () => {
+                // Try play audio
+                const audio = document.getElementById('bg-music');
+                audio.volume = 0.5;
+                audio.play().catch(e => console.log("Audio blocked needs interaction"));
+
+                gsap.to("#prelude", {
+                    opacity: 0,
+                    duration: 1.5,
+                    onComplete: () => {
+                        document.getElementById('prelude').style.display = 'none';
+                        document.getElementById('main-content').style.display = 'block';
+                        gsap.to("#main-content", { opacity: 1, duration: 1 });
+                    }
+                });
+            });
+
+            // 3. Step 2: Ink Reveal (Letter)
+            const letters = document.querySelectorAll('.letter-text');
+            letters.forEach((text) => {
+                gsap.to(text, {
+                    scrollTrigger: {
+                        trigger: text,
+                        start: "top 80%",
+                        toggleActions: "play none none reverse"
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1.5,
+                    filter: "blur(0px)",
+                    ease: "power3.out"
+                });
+            });
+
+            // 4. Step 3: Bento Grid Stagger
+            gsap.to(".bento-item", {
+                scrollTrigger: {
+                    trigger: "#step3",
+                    start: "top 70%"
+                },
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                stagger: 0.2,
+                ease: "back.out(1.7)"
+            });
+
+            // 5. Step 4: Polaroid Lift
+            gsap.to("#polaroid-wrapper", {
+                scrollTrigger: {
+                    trigger: "#step4",
+                    start: "top 60%",
+                    end: "top 20%",
+                    scrub: 1
+                },
+                scale: 1,
+                opacity: 1,
+                y: 0,
+                rotation: -3
+            });
+
+            gsap.to("#polaroid-caption", {
+                scrollTrigger: {
+                    trigger: "#step4",
+                    start: "top 40%"
+                },
+                opacity: 1,
+                y: 0,
+                duration: 1.5
+            });
+
+            // 6. Step 5: Candle Interaction
+            const candle = document.getElementById('candle-trigger');
+            const wishText = document.getElementById('wish-text');
+            const finaleBtn = document.getElementById('finale-btn');
+
+            candle.addEventListener('click', () => {
+                // Warm the background
+                gsap.to(".aurora-bg .blob", { backgroundColor: "hsla(35, 90%, 60%, .4)", duration: 3 });
+
+                // Reveal wish
+                wishText.style.opacity = 1;
+                wishText.style.transform = "translateY(0)";
+
+                // Show button after reading
+                setTimeout(() => {
+                    finaleBtn.classList.remove('hidden');
+                    gsap.from(finaleBtn, { opacity: 0, y: 10, duration: 1 });
+                }, 2000);
+            });
+
+            // 7. Finale Sequence
+            finaleBtn.addEventListener('click', () => {
+                // Fade out UI
+                gsap.to("#main-content > section:not(#finale)", { opacity: 0, duration: 1, pointerEvents: "none" });
+
+                // Confetti
+                const duration = 3000;
+                const end = Date.now() + duration;
+                const colors = ['#FFC4E1', '#D8B4FE', '#BBE2FF', '#FFE3A3'];
+
+                (function frame() {
+                    confetti({
+                        particleCount: 5,
+                        angle: 60,
+                        spread: 55,
+                        origin: { x: 0 },
+                        colors: colors
+                    });
+                    confetti({
+                        particleCount: 5,
+                        angle: 120,
+                        spread: 55,
+                        origin: { x: 1 },
+                        colors: colors
+                    });
+
+                    if (Date.now() < end) {
+                        requestAnimationFrame(frame);
+                    }
+                }());
+
+                // Reveal Final Message
+                gsap.to("#finale-overlay", { opacity: 1, duration: 2 });
+                gsap.to("#final-message", { opacity: 1, scale: 1, duration: 2, delay: 0.5, ease: "elastic.out(1, 0.5)" });
+            });
+        });
+    </script>
+</body>
+
+</html>
